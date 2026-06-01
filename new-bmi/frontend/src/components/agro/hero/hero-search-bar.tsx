@@ -61,7 +61,7 @@ export const HeroSearchBar = () => {
             <Button
                 color="primary"
                 size="md"
-                onPress={handleSearch}
+                onClick={handleSearch}
                 className="shrink-0"
             >
                 Qidirish

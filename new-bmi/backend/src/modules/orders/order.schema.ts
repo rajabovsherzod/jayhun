@@ -21,7 +21,12 @@ export const checkoutSchema = z.object({
   delivery_zone_id: z.string().uuid().optional(),
   expected_delivery_date: z.string().optional(),
   notes: z.string().max(500).optional(),
-});
+  type: z.enum(['standard', 'pre_order']).default('standard'),
+  pre_order_harvest_date: z.string().optional(),
+}).refine(
+  (d) => d.type !== 'pre_order' || !!d.pre_order_harvest_date,
+  { message: "Oldindan buyurtma uchun hosil sanasi shart", path: ['pre_order_harvest_date'] },
+);
 
 export const cancelOrderSchema = z.object({
   reason: z.string().min(3).max(500),

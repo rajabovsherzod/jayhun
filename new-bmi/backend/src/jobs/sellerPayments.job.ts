@@ -9,8 +9,6 @@ export const scheduleSellerPayments = () => {
           status: 'completed',
           payment_status: 'paid',
           seller_amount: { gt: 0 },
-          // Wallet tranzaksiyasi hali yo'q bo'lganlar
-          NOT: { items: { none: {} } },
         },
         include: { shop: { include: { wallet: true } } },
         take: 100,

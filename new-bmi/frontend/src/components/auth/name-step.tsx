@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useSession } from "next-auth/react";
 import { useUpdateProfile } from "./hooks/use-update-profile";
 import { getInitials } from "@/utils/get-initials";
 
@@ -11,7 +10,6 @@ export const NameStep = ({ onDone }: Props) => {
     const [firstName, setFirst] = useState("");
     const [lastName,  setLast]  = useState("");
     const { mutate, isPending, error } = useUpdateProfile();
-    const { update: updateSession } = useSession();
 
     const fullName = [firstName.trim(), lastName.trim()].filter(Boolean).join(" ");
     const isValid  = firstName.trim().length >= 2;
@@ -19,15 +17,7 @@ export const NameStep = ({ onDone }: Props) => {
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (!isValid) return;
-        mutate(
-            { full_name: fullName },
-            {
-                onSuccess: async () => {
-                    await updateSession({ full_name: fullName });
-                    onDone();
-                },
-            },
-        );
+        mutate({ full_name: fullName }, { onSuccess: onDone });
     };
 
     const apiError = (error as any)?.response?.data?.message as string | undefined;

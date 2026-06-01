@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FilterLines } from "@untitledui/icons";
+import { Button } from "@/components/base/buttons/button";
 import { cx } from "@/utils/cx";
 import { useProductFilters } from "./hooks/use-product-filters";
 import { useInfiniteProducts } from "./hooks/use-infinite-products";
@@ -25,8 +26,7 @@ export const ProductsScreen = () => {
     const hasActiveFilters = !!(filters.category || filters.min_price || filters.max_price || filters.q);
 
     return (
-        <div className="flex flex-1 max-w-[1280px] mx-auto w-full px-16 py-8 gap-12">
-
+        <div className="mx-auto flex w-full max-w-[1280px] flex-1 gap-8 px-4 py-6 md:px-8 md:py-8 lg:gap-10">
             {/* Desktop sidebar */}
             <SidebarFilters
                 filters={filters}
@@ -35,25 +35,20 @@ export const ProductsScreen = () => {
             />
 
             {/* Main content */}
-            <main className="min-w-0 flex-1">
-
+            <main className="min-w-0 flex-1 pb-28 md:pb-0">
                 {/* Mobile: filter button */}
-                <div className="mb-5 flex lg:hidden">
-                    <button
+                <div className="mb-4 flex lg:hidden">
+                    <Button
+                        color={hasActiveFilters ? "primary" : "secondary"}
+                        size="sm"
+                        iconLeading={FilterLines}
                         onClick={() => setDrawerOpen(true)}
-                        className={cx(
-                            "flex items-center gap-2 rounded-xl border px-4 py-2 text-[13px] font-semibold transition-colors",
-                            hasActiveFilters
-                                ? "border-[#325f3f]/30 bg-[#325f3f]/8 text-[#325f3f]"
-                                : "border-[#c1c9bf]/30 bg-white text-secondary",
-                        )}
                     >
-                        <FilterLines data-icon className="size-4" />
                         Filtrlar
-                    </button>
+                    </Button>
                 </div>
 
-                {/* Toolbar: count (left) + search + view toggle (right) */}
+                {/* Toolbar */}
                 <ProductToolbar
                     total={total}
                     isLoading={isLoading}
@@ -64,7 +59,7 @@ export const ProductsScreen = () => {
                     onSearchSubmit={submitSearch}
                 />
 
-                {/* Product grid with infinite scroll */}
+                {/* Product grid */}
                 <ProductGrid filters={filters} viewMode={viewMode} />
             </main>
 

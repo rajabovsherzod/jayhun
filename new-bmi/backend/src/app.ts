@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import path from 'path';
 import { env } from './config/env';
 import { errorMiddleware } from './middlewares/error.middleware';
 import { apiLimiter } from './middlewares/rateLimiter.middleware';
@@ -19,12 +20,18 @@ import reviewRoutes from './modules/reviews/review.routes';
 import notificationRoutes from './modules/notifications/notification.routes';
 import walletRoutes from './modules/wallet/wallet.routes';
 import analyticsRoutes from './modules/analytics/analytics.routes';
+import chatRoutes from './modules/chat/chat.routes';
+import adminRoutes from './modules/admin/admin.routes';
 
 const app = express();
 
 // Core middlewares
-app.use(helmet({ contentSecurityPolicy: false }));
+app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: false }));
 app.use(cors({ origin: env.clientUrl, credentials: true }));
+app.use('/uploads', (_req, res, next) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    next();
+}, express.static(path.join(process.cwd(), 'uploads')));
 app.use(express.json({ limit: '10mb' }));
 app.use(morgan(env.NODE_ENV === 'development' ? 'dev' : 'combined'));
 app.use(apiLimiter);
@@ -43,6 +50,8 @@ app.use('/api/reviews', reviewRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/wallet', walletRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/chat', chatRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Health check
 app.get('/health', (_req, res) => res.json({ status: 'ok', env: env.NODE_ENV }));

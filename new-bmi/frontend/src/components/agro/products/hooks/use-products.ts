@@ -37,7 +37,7 @@ export type ProductsResponse = {
 
 export const useProducts = (filters: ProductFilters = {}) =>
     useQuery({
-        queryKey: qk.products(filters),
+        queryKey: qk.products(filters as any),
         queryFn: async () => {
             const params = new URLSearchParams();
             Object.entries(filters).forEach(([k, v]) => {

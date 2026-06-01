@@ -19,16 +19,23 @@ export const NavActions = ({ cartCount = 0, notifCount = 0, className }: NavActi
     const { data: session, status } = useSession();
     const isLoggedIn = status === "authenticated" && !!session;
     const isSeller = isLoggedIn && SELLER_ROLES.has(session.user?.role ?? "");
+    const isBuyer = isLoggedIn && session.user?.role === "buyer";
     const initials = getInitials(session?.user?.full_name ?? session?.user?.phone?.slice(-4));
 
     return (
         <div className={cx("items-center gap-1", className)}>
-            {/* Search */}
-            <button className="p-2 text-[#414941] hover:text-[#325f3f] hover:bg-[#325f3f]/8 rounded-full transition-colors">
-                <span className="material-symbols-outlined text-[20px]">search</span>
-            </button>
+            {/* Buyer: orders icon */}
+            {isBuyer && (
+                <Link
+                    href="/orders"
+                    className="relative p-2 text-[#414941] hover:text-[#325f3f] hover:bg-[#325f3f]/8 rounded-full transition-colors"
+                    title="Buyurtmalarim"
+                >
+                    <span className="material-symbols-outlined text-[20px]">receipt_long</span>
+                </Link>
+            )}
 
-            {/* Notifications — only when logged in */}
+            {/* Notifications */}
             {isLoggedIn && (
                 <button className="relative p-2 text-[#414941] hover:text-[#325f3f] hover:bg-[#325f3f]/8 rounded-full transition-colors">
                     <span className="material-symbols-outlined text-[20px]">notifications</span>
@@ -38,7 +45,7 @@ export const NavActions = ({ cartCount = 0, notifCount = 0, className }: NavActi
                 </button>
             )}
 
-            {/* Cart — only for buyers */}
+            {/* Cart — only for buyers/guests */}
             {!isSeller && (
                 <Link
                     href="/cart"
@@ -53,19 +60,12 @@ export const NavActions = ({ cartCount = 0, notifCount = 0, className }: NavActi
                 </Link>
             )}
 
-            {/* Divider */}
             <div className="mx-1 h-6 w-px bg-[#c1c9bf]/40" />
 
             {isLoggedIn ? (
                 isSeller ? (
-                    /* Seller: dashboard button + avatar */
                     <div className="flex items-center gap-2">
-                        <Button
-                            color="secondary"
-                            size="sm"
-                            href="/seller"
-                            iconLeading={LayoutAlt01}
-                        >
+                        <Button color="secondary" size="sm" href="/seller" iconLeading={LayoutAlt01}>
                             Dashboard
                         </Button>
                         <Link
@@ -76,10 +76,10 @@ export const NavActions = ({ cartCount = 0, notifCount = 0, className }: NavActi
                         </Link>
                     </div>
                 ) : (
-                    /* Buyer: avatar → /profile */
                     <Link
                         href="/profile"
                         className="flex size-9 items-center justify-center rounded-full bg-[#4a7856] text-white text-[13px] font-bold hover:ring-2 hover:ring-[#325f3f]/30 transition-all"
+                        title="Profil"
                     >
                         {initials}
                     </Link>

@@ -74,6 +74,7 @@ export const productService = {
         ...dto,
         shop_id: shopId,
         slug,
+        status: 'active',
         price: dto.price,
         discount_price: dto.discount_price,
         min_order_qty: dto.min_order_qty,
@@ -94,8 +95,6 @@ export const productService = {
         ...dto,
         harvest_date: dto.harvest_date ? new Date(dto.harvest_date) : undefined,
         expiry_date: dto.expiry_date ? new Date(dto.expiry_date) : undefined,
-        // Narx o'zgarganda moderatsiyaga qaytarish
-        ...(dto.price && { status: 'pending' }),
       },
       select: PRODUCT_SELECT,
     });

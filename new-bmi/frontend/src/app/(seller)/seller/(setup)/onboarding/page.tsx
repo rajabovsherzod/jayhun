@@ -35,20 +35,11 @@ export default function OnboardingPage() {
         if (shop?.status === "active") router.replace("/seller");
         else if (shop?.status === "pending") router.replace("/seller/pending");
     }, [shop, shopLoading, router]);
+
     const [fullName, setFullName] = useState("");
     const [form, setForm] = useState({
         name: "", description: "", region: REGIONS[0], district: "", address: "",
     });
-
-    // Don't render form until we know there's no existing shop
-    if (shopLoading) return (
-        <div className="flex h-dvh items-center justify-center bg-[#f4fafd]">
-            <div className="flex flex-col items-center gap-3">
-                <div className="size-10 animate-spin rounded-full border-4 border-[#c1c9bf] border-t-[#325f3f]" />
-                <p className="text-[13px] text-tertiary">Tekshirilmoqda…</p>
-            </div>
-        </div>
-    );
 
     const { mutate, isPending, error } = useMutation({
         mutationFn: async () => {
@@ -59,6 +50,16 @@ export default function OnboardingPage() {
         },
         onSuccess: () => router.replace("/seller/pending"),
     });
+
+    // All hooks must be called before any early return
+    if (shopLoading) return (
+        <div className="flex h-dvh items-center justify-center bg-[#f4fafd]">
+            <div className="flex flex-col items-center gap-3">
+                <div className="size-10 animate-spin rounded-full border-4 border-[#c1c9bf] border-t-[#325f3f]" />
+                <p className="text-[13px] text-tertiary">Tekshirilmoqda…</p>
+            </div>
+        </div>
+    );
 
     const apiError = (error as any)?.response?.data?.message as string | undefined;
 

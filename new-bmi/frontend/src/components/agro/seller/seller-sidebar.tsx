@@ -13,11 +13,15 @@ import {
     LogOut01,
     Menu01,
     Package,
-    Settings01,
     Wallet01,
     XClose,
     Shield01,
+    AlertCircle,
+    Star01,
+    Bell01,
+    MessageChatCircle,
 } from "@untitledui/icons";
+import { UnreadBadge } from "@/components/agro/chat/unread-badge";
 import { getInitials } from "@/utils/get-initials";
 import { cx } from "@/utils/cx";
 
@@ -29,15 +33,22 @@ type NavItem = {
 };
 
 const NAV_ITEMS: NavItem[] = [
-    { href: "/seller",          label: "Dashboard",    icon: BarChart01 },
-    { href: "/seller/products", label: "Mahsulotlar",  icon: Package },
-    { href: "/seller/orders",   label: "Buyurtmalar",  icon: ClipboardCheck },
-    { href: "/seller/shop",     label: "Do'konim",     icon: Building01 },
-    { href: "/seller/wallet",   label: "Hamyon",       icon: Wallet01 },
+    { href: "/seller",               label: "Dashboard",          icon: BarChart01 },
+    { href: "/seller/products",      label: "Mahsulotlar",        icon: Package },
+    { href: "/seller/orders",        label: "Buyurtmalar",        icon: ClipboardCheck },
+    { href: "/seller/chat",          label: "Xabarlar",           icon: MessageChatCircle },
+    { href: "/seller/reviews",       label: "Sharhlar",           icon: Star01 },
+    { href: "/seller/complaints",    label: "Shikoyatlar",        icon: AlertCircle },
+    { href: "/seller/notifications", label: "Bildirishnomalar",   icon: Bell01 },
+    { href: "/seller/shop",          label: "Do'konim",           icon: Building01 },
+    { href: "/seller/wallet",        label: "Hamyon",             icon: Wallet01 },
 ];
 
 const ADMIN_ITEMS: NavItem[] = [
-    { href: "/seller/admin/shops", label: "Fermerlar", icon: Shield01, adminOnly: true },
+    { href: "/seller/admin/shops",       label: "Fermerlar",    icon: Shield01,   adminOnly: true },
+    { href: "/seller/admin/products",    label: "Mahsulot tasdiqlash", icon: Package, adminOnly: true },
+    { href: "/seller/admin/complaints",  label: "Shikoyatlar",  icon: AlertCircle, adminOnly: true },
+    { href: "/seller/admin/withdrawals", label: "Chiqarishlar", icon: Wallet01,   adminOnly: true },
 ];
 
 const ADMIN_ROLES = new Set(["super_admin", "moderator"]);
@@ -59,7 +70,8 @@ const NavLink = ({ item, isActive, onClick }: { item: NavItem; isActive: boolean
                 isActive ? "text-white" : "text-[#4a6858] group-hover:text-[#325f3f]",
             )}
         />
-        {item.label}
+        <span className="flex-1">{item.label}</span>
+        {item.href === "/seller/chat" && <UnreadBadge />}
     </Link>
 );
 

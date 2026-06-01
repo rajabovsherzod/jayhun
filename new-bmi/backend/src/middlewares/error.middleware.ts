@@ -23,14 +23,23 @@ export const errorMiddleware = (err: unknown, req: Request, res: Response, _next
     if (err.message.includes('P2025')) {
       return res.status(404).json({ success: false, message: 'Topilmadi', errors: [] });
     }
+    if (err.message.includes('P2003')) {
+      return res.status(400).json({ success: false, message: 'Bog\'liq ma\'lumot topilmadi', errors: [] });
+    }
+    if (err.message.includes('P2011') || err.message.includes('P2012')) {
+      return res.status(400).json({ success: false, message: 'Majburiy maydon bo\'sh qoldirildi', errors: [] });
+    }
     if (err.name === 'JsonWebTokenError') {
       return res.status(401).json({ success: false, message: "Token noto'g'ri", errors: [] });
     }
     if (err.name === 'TokenExpiredError') {
       return res.status(401).json({ success: false, message: 'Token muddati tugagan', errors: [] });
     }
+    if (err.message.startsWith('Faqat ')) {
+      return res.status(400).json({ success: false, message: err.message, errors: [] });
+    }
   }
 
-  console.error('[Error]', err);
+  console.error('[Server Error]', err);
   res.status(500).json({ success: false, message: 'Server xatosi', errors: [] });
 };

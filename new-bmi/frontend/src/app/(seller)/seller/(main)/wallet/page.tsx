@@ -10,10 +10,14 @@ import { PageHeader } from "@/components/agro/seller/page-header";
 const fmt = (n: number) => new Intl.NumberFormat("uz-UZ").format(Math.round(n));
 
 const TX_TYPE: Record<string, { label: string; sign: string; color: string }> = {
-    sale:       { label: "Sotuv",      sign: "+", color: "text-[#325f3f]" },
-    withdrawal: { label: "Yechish",    sign: "-", color: "text-red-600" },
-    refund:     { label: "Qaytarish",  sign: "-", color: "text-orange-600" },
-    commission: { label: "Komissiya",  sign: "-", color: "text-orange-600" },
+    credit:       { label: "Sotuv kirim",   sign: "+", color: "text-[#325f3f]" },
+    debit:        { label: "Yechish",        sign: "-", color: "text-red-600" },
+    refund_debit: { label: "Qaytarish",      sign: "-", color: "text-orange-600" },
+    commission:   { label: "Komissiya",      sign: "-", color: "text-orange-600" },
+    // legacy fallbacks
+    sale:         { label: "Sotuv",          sign: "+", color: "text-[#325f3f]" },
+    withdrawal:   { label: "Yechish",        sign: "-", color: "text-red-600" },
+    refund:       { label: "Qaytarish",      sign: "-", color: "text-orange-600" },
 };
 
 export default function WalletPage() {
@@ -28,7 +32,7 @@ export default function WalletPage() {
 
     const { data: transactions, isLoading: txLoading } = useQuery({
         queryKey: ["wallet-transactions"],
-        queryFn: walletApi.getTransactions,
+        queryFn: () => walletApi.getTransactions(),
     });
 
     const { mutate: withdraw, isPending: withdrawing } = useMutation({
@@ -125,14 +129,14 @@ export default function WalletPage() {
                             </div>
                         ))}
                     </div>
-                ) : !transactions?.length ? (
+                ) : !transactions?.items?.length ? (
                     <div className="flex flex-col items-center gap-2 py-12 text-center text-tertiary">
                         <span className="material-symbols-outlined text-[40px] text-[#c1c9bf]">receipt_long</span>
                         <p className="text-[13px]">Tranzaksiyalar yo'q</p>
                     </div>
                 ) : (
                     <div className="flex flex-col">
-                        {transactions.map((tx) => {
+                        {transactions.items.map((tx: any) => {
                             const cfg = TX_TYPE[tx.type] ?? { label: tx.type, sign: "+", color: "text-primary" };
                             return (
                                 <div key={tx.id} className="flex items-center justify-between border-b border-[#f0eded] px-5 py-4 last:border-0">

@@ -3,20 +3,25 @@ import axios from 'axios';
 import { prisma } from '../../lib/prisma';
 import { ApiError } from '../../utils/ApiError';
 import { env } from '../../config/env';
+import { notificationService } from '../notifications/notification.service';
 
 export const paymentService = {
   async initiate(orderId: string, buyerId: string) {
     const order = await prisma.order.findFirst({
       where: { id: orderId, buyer_id: buyerId, payment_status: 'pending' },
     });
-    if (!order) throw new ApiError(404, 'Buyurtma topilmadi yoki to\'lov holati noto\'g\'ri');
+    if (!order) throw new ApiError(404, "Buyurtma topilmadi yoki to'lov holati noto'g'ri");
 
-    const idempotencyKey = `${orderId}-${Date.now()}`;
+    // Pre-order: faqat deposit summasi to'lanadi; keyin remaining_amount alohida
+    const isPreOrderDeposit = order.type === 'pre_order' && !order.deposit_paid && order.deposit_amount;
+    const payAmount = isPreOrderDeposit ? Number(order.deposit_amount) : Number(order.total_amount);
+
+    const idempotencyKey = `${orderId}-${isPreOrderDeposit ? 'deposit' : 'full'}-${Date.now()}`;
 
     const payment = await prisma.payment.create({
       data: {
         order_id: orderId,
-        amount: order.total_amount,
+        amount: payAmount,
         provider: order.payment_method,
         status: 'initiated',
         idempotency_key: idempotencyKey,
@@ -26,17 +31,16 @@ export const paymentService = {
     await prisma.order.update({ where: { id: orderId }, data: { payment_status: 'initiated' } });
 
     let paymentUrl = '';
-
     if (order.payment_method === 'click') {
-      paymentUrl = `https://my.click.uz/services/pay?service_id=${env.payment.click.serviceId}&merchant_id=${env.payment.click.merchantId}&amount=${order.total_amount}&transaction_param=${payment.id}&return_url=${env.clientUrl}/orders/${orderId}`;
+      paymentUrl = `https://my.click.uz/services/pay?service_id=${env.payment.click.serviceId}&merchant_id=${env.payment.click.merchantId}&amount=${payAmount}&transaction_param=${payment.id}&return_url=${env.clientUrl}/orders/${orderId}`;
     } else if (order.payment_method === 'payme') {
-      const params = Buffer.from(JSON.stringify({ m: env.payment.payme.merchantId, ac: { order_id: orderId }, a: Number(order.total_amount) * 100 })).toString('base64');
+      const params = Buffer.from(JSON.stringify({ m: env.payment.payme.merchantId, ac: { order_id: orderId }, a: payAmount * 100 })).toString('base64');
       paymentUrl = `https://checkout.paycom.uz/${params}`;
     }
 
     await prisma.payment.update({ where: { id: payment.id }, data: { provider_payment_url: paymentUrl } });
 
-    return { paymentUrl, paymentId: payment.id };
+    return { paymentUrl, paymentId: payment.id, isDeposit: !!isPreOrderDeposit, amount: payAmount };
   },
 
   async handleClickWebhook(body: any) {
@@ -98,13 +102,34 @@ export const paymentService = {
   },
 
   async _completePayment(paymentId: string, orderId: string, transactionId: string, rawResponse: any) {
+    const order = await prisma.order.findUnique({ where: { id: orderId } });
+    if (!order) return;
+
+    const isDepositPayment = order.type === 'pre_order' && !order.deposit_paid;
+
     await prisma.$transaction([
       prisma.payment.update({
         where: { id: paymentId },
         data: { status: 'paid', provider_transaction_id: transactionId, raw_response: rawResponse },
       }),
-      prisma.order.update({ where: { id: orderId }, data: { payment_status: 'paid' } }),
+      prisma.order.update({
+        where: { id: orderId },
+        data: {
+          payment_status: isDepositPayment ? 'initiated' : 'paid',
+          ...(isDepositPayment ? { deposit_paid: true } : {}),
+        },
+      }),
     ]);
+
+    if (isDepositPayment) {
+      await notificationService.send(
+        order.buyer_id,
+        'deposit_paid',
+        'Deposit qabul qilindi',
+        `Oldindan buyurtma depositi to'landi. Hosil tayyor bo'lgach qolgan ${order.remaining_amount} so'm to'lanadi.`,
+        { order_id: orderId },
+      );
+    }
   },
 
   async _failPayment(paymentId: string, orderId: string, rawResponse: any) {

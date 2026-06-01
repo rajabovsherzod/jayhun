@@ -21,14 +21,16 @@ export function useInfiniteProducts(filters: ProductFilters) {
             params.set("page", String(pageParam));
             params.set("limit", String(PAGE_SIZE));
 
-            const { data } = await api.get<{ data: ProductsResponse }>(`/products?${params}`);
-            const raw = (data.data ?? data) as Record<string, unknown>;
+            // Backend: { success, data: [...products], meta: { total, page, totalPages } }
+            const res = await api.get<{ data: any[]; meta: any }>(`/products?${params}`);
+            const items = Array.isArray(res.data.data) ? res.data.data : [];
+            const meta = res.data.meta ?? {};
+            const total = Number(meta.total ?? 0);
             return {
-                items: (raw.items ?? raw.results ?? raw.products ?? []) as ProductsResponse["items"],
-                total: (raw.total ?? raw.count ?? 0) as number,
-                page: (raw.page ?? pageParam) as number,
-                totalPages: (raw.totalPages ?? raw.total_pages ??
-                    Math.ceil(((raw.total ?? raw.count ?? 0) as number) / PAGE_SIZE)) as number,
+                items: items as ProductsResponse["items"],
+                total,
+                page: Number(meta.page ?? pageParam),
+                totalPages: Number(meta.totalPages ?? (Math.ceil(total / PAGE_SIZE) || 1)),
             } satisfies ProductsResponse;
         },
         initialPageParam: 1,

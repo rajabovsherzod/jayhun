@@ -10,7 +10,7 @@ export const complaintController = {
   }),
 
   getList: asyncHandler(async (req: Request, res: Response) => {
-    const list = await complaintService.getList(req.user.id, req.user.role);
+    const list = await complaintService.getList(req.user.id, req.user.role, req.query as any);
     res.json(new ApiResponse(list));
   }),
 

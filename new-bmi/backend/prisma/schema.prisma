@@ -175,6 +175,8 @@ model User {
   cancelled_orders  Order[]              @relation("CancelledBy")
   processed_withdrawals WithdrawalRequest[] @relation("ProcessedBy")
   wallet_transactions WalletTransaction[] @relation("AdminTransactions")
+  conversations     Conversation[]       @relation("BuyerConversations")
+  sent_messages     Message[]            @relation("SentMessages")
 
   @@map("users")
 }
@@ -221,6 +223,7 @@ model Shop {
   orders      Order[]
   wallet      SellerWallet?
   withdrawals WithdrawalRequest[]
+  conversations Conversation[]
 
   @@index([status])
   @@map("shops")
@@ -288,6 +291,7 @@ model Product {
   cart_items  CartItem[]
   order_items OrderItem[]
   reviews     Review[]
+  conversations Conversation[]
 
   @@index([shop_id, status])
   @@index([category_id, status])
@@ -359,6 +363,9 @@ model Order {
   cancel_reason         String?
   cancelled_by_id       String?
   pre_order_harvest_date DateTime?    @db.Date
+  deposit_amount        Decimal?      @db.Decimal(12, 2)
+  deposit_paid          Boolean       @default(false)
+  remaining_amount      Decimal?      @db.Decimal(12, 2)
   delivered_at          DateTime?
   auto_complete_at      DateTime?
   created_at            DateTime      @default(now())
@@ -597,6 +604,47 @@ model Notification {
 
   @@index([user_id, is_read])
   @@map("notifications")
+}
+
+model Conversation {
+  id              String    @id @default(uuid())
+  shop_id         String
+  buyer_id        String
+  // Oxirgi muzokara konteksti (ixtiyoriy)
+  product_id      String?
+  last_message    String?
+  last_message_at DateTime  @default(now())
+  buyer_unread    Int       @default(0)
+  seller_unread   Int       @default(0)
+  created_at      DateTime  @default(now())
+  updated_at      DateTime  @updatedAt
+
+  shop     Shop      @relation(fields: [shop_id], references: [id], onDelete: Cascade)
+  buyer    User      @relation("BuyerConversations", fields: [buyer_id], references: [id], onDelete: Cascade)
+  product  Product?  @relation(fields: [product_id], references: [id])
+  messages Message[]
+
+  @@unique([shop_id, buyer_id])
+  @@index([buyer_id, last_message_at])
+  @@index([shop_id, last_message_at])
+  @@map("conversations")
+}
+
+model Message {
+  id              String   @id @default(uuid())
+  conversation_id String
+  sender_id       String
+  sender_role     Role
+  body            String
+  attachments     Json     @default("[]")
+  is_read         Boolean  @default(false)
+  created_at      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversation_id], references: [id], onDelete: Cascade)
+  sender       User         @relation("SentMessages", fields: [sender_id], references: [id])
+
+  @@index([conversation_id, created_at])
+  @@map("messages")
 }
 
 model DevOtpLog {

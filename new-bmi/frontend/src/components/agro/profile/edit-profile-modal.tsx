@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
 import { DialogTrigger as AriaDialogTrigger } from "react-aria-components";
 import { XClose } from "@untitledui/icons";
 import { Dialog, Modal, ModalOverlay } from "@/components/application/modals/modal";
@@ -34,22 +33,13 @@ export const EditProfileModal = ({ isOpen, onClose, currentFullName }: Props) =>
     }, [isOpen, currentFullName]);
 
     const { mutate, isPending, error, reset } = useUpdateProfile();
-    const { update: updateSession } = useSession();
 
     const fullName = [firstName.trim(), lastName.trim()].filter(Boolean).join(" ");
     const isValid = firstName.trim().length >= 2;
 
     const handleSave = () => {
         if (!isValid || isPending) return;
-        mutate(
-            { full_name: fullName },
-            {
-                onSuccess: async () => {
-                    await updateSession({ full_name: fullName });
-                    onClose();
-                },
-            },
-        );
+        mutate({ full_name: fullName }, { onSuccess: onClose });
     };
 
     const handleClose = () => {

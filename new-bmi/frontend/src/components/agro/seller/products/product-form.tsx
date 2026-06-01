@@ -3,9 +3,11 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/base/input/input";
+import { InputNumber } from "@/components/base/input/input-number";
 import { Button } from "@/components/base/buttons/button";
 import { NativeSelect } from "@/components/base/select/select-native";
 import { Checkbox } from "@/components/base/checkbox/checkbox";
+import { TextArea } from "@/components/base/textarea/textarea";
 import { api } from "@/lib/api-client";
 import type { CreateProductDto } from "@/lib/seller-api";
 
@@ -209,12 +211,12 @@ export const ProductForm = ({
                             onChange={(e) => set("unit", e.target.value as CreateProductDto["unit"])}
                             size="md"
                         />
-                        <NumberField label="Narx (so'm) *" value={form.price} onChange={(v) => set("price", v)} />
-                        <NumberField label="Chegirma narx" value={form.discount_price ?? ""} onChange={(v) => set("discount_price", v || undefined)} />
+                        <InputNumber label="Narx (so'm) *" minValue={0} value={form.price} onChange={(v) => set("price", v ?? 0)} />
+                        <InputNumber label="Chegirma narx" minValue={0} value={form.discount_price} onChange={(v) => set("discount_price", v ?? undefined)} />
                         <div className="grid grid-cols-3 gap-3">
-                            <NumberField label="Mavjud *" value={form.stock_qty} onChange={(v) => set("stock_qty", v)} />
-                            <NumberField label="Min buyurtma" value={form.min_order_qty ?? 1} onChange={(v) => set("min_order_qty", v)} />
-                            <NumberField label="Ogohlantirish" value={form.low_stock_alert_qty ?? 5} onChange={(v) => set("low_stock_alert_qty", v)} />
+                            <InputNumber label="Mavjud *" minValue={0} value={form.stock_qty} onChange={(v) => set("stock_qty", v ?? 0)} />
+                            <InputNumber label="Min buyurtma" minValue={1} value={form.min_order_qty ?? 1} onChange={(v) => set("min_order_qty", v ?? 1)} />
+                            <InputNumber label="Ogohlantirish" minValue={0} value={form.low_stock_alert_qty ?? 5} onChange={(v) => set("low_stock_alert_qty", v ?? 5)} />
                         </div>
                     </div>
                 </Card>
@@ -222,24 +224,65 @@ export const ProductForm = ({
 
             {/* ── DESCRIPTION ── */}
             <Card title="Tavsif" icon="description">
-                <div>
-                    <label className="mb-1.5 block text-[13px] font-semibold text-primary">
-                        Tavsif (O'zbek) * <span className="font-normal text-tertiary">min 10 belgi</span>
-                    </label>
-                    <textarea
-                        value={form.description_uz}
-                        onChange={(e) => set("description_uz", e.target.value)}
-                        rows={4}
-                        placeholder="Mahsulot haqida batafsil yozing…"
-                        className="w-full resize-none rounded-xl border border-[#c1c9bf]/40 bg-white px-3.5 py-2.5 text-[14px] text-primary placeholder:text-tertiary focus:border-[#325f3f] focus:outline-none focus:ring-1 focus:ring-[#325f3f]/20"
-                    />
-                </div>
+                <TextArea
+                    label="Tavsif (O'zbek) *"
+                    hint="Minimum 10 belgi"
+                    value={form.description_uz}
+                    onChange={(v) => set("description_uz", v)}
+                    rows={4}
+                    placeholder="Mahsulot haqida batafsil yozing…"
+                />
 
                 <div className="mt-4 flex flex-wrap gap-4">
                     <Checkbox label="Organik mahsulot" isSelected={form.is_organic} onChange={(v) => set("is_organic", v)} />
                     <Checkbox label="Tez buziladigan" isSelected={form.is_perishable} onChange={(v) => set("is_perishable", v)} />
-                    <Checkbox label="Sovuq zanjir kerak" isSelected={form.requires_cold_chain} onChange={(v) => set("requires_cold_chain", v)} />
+                    {form.is_perishable && (
+                        <Checkbox label="Sovuq zanjir kerak" isSelected={form.requires_cold_chain} onChange={(v) => set("requires_cold_chain", v)} />
+                    )}
                 </div>
+
+                {/* Perishable maydonlar — faqat is_perishable yoqilganda */}
+                {form.is_perishable && (
+                    <div className="mt-4 rounded-xl border border-orange-100 bg-orange-50 p-4">
+                        <p className="mb-3 text-[12px] font-bold uppercase tracking-wide text-orange-700">🍅 Tez buziladigan mahsulot ma'lumotlari</p>
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <Input
+                                label="Yig'ish sanasi (harvest)"
+                                type="date"
+                                value={form.harvest_date ?? ""}
+                                onChange={(v) => set("harvest_date", v)}
+                            />
+                            <Input
+                                label="Yaroqlilik muddati *"
+                                type="date"
+                                value={(form as any).expiry_date ?? ""}
+                                onChange={(v) => setForm((f) => ({ ...f, expiry_date: v } as any))}
+                            />
+                            <InputNumber
+                                label="Saqlash muddati (kun)"
+                                minValue={0}
+                                value={(form as any).shelf_life_days}
+                                onChange={(v) => setForm((f) => ({ ...f, shelf_life_days: v }))}
+                            />
+                            <InputNumber
+                                label="Oldindan buyurtma (kun)"
+                                minValue={0}
+                                value={(form as any).max_preorder_days ?? 0}
+                                onChange={(v) => setForm((f) => ({ ...f, max_preorder_days: v ?? 0 }))}
+                            />
+                            <InputNumber
+                                label="Saqlash harorat min (°C)"
+                                value={(form as any).storage_temp_min}
+                                onChange={(v) => setForm((f) => ({ ...f, storage_temp_min: v }))}
+                            />
+                            <InputNumber
+                                label="Saqlash harorat max (°C)"
+                                value={(form as any).storage_temp_max}
+                                onChange={(v) => setForm((f) => ({ ...f, storage_temp_max: v }))}
+                            />
+                        </div>
+                    </div>
+                )}
             </Card>
 
             <Button
@@ -268,24 +311,3 @@ const Card = ({ title, icon, children }: { title: string; icon: string; children
     </div>
 );
 
-const NumberField = ({
-    label,
-    value,
-    onChange,
-}: {
-    label: string;
-    value: number | string;
-    onChange: (v: number) => void;
-}) => (
-    <div>
-        <label className="mb-1.5 block text-[13px] font-semibold text-primary">{label}</label>
-        <input
-            type="number"
-            min={0}
-            value={value}
-            onChange={(e) => onChange(Number(e.target.value))}
-            placeholder="0"
-            className="w-full rounded-xl border border-[#c1c9bf]/40 bg-white px-3.5 py-2.5 text-[14px] text-primary focus:border-[#325f3f] focus:outline-none focus:ring-1 focus:ring-[#325f3f]/20"
-        />
-    </div>
-);

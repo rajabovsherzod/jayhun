@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { signOut, useSession } from "next-auth/react";
+import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import type { FC } from "react";
 import { Bell01, ChevronRight, Edit01, Heart, HelpCircle, LogOut01, MarkerPin01, Settings01, ShoppingBag01, Star01 } from "@untitledui/icons";
 import { EditProfileModal } from "./edit-profile-modal";
@@ -73,12 +74,12 @@ const MenuSection = ({ heading, children }: { heading: string; children: React.R
 );
 
 export const ProfileScreen = () => {
-    const { data: session } = useSession();
+    const { user } = useCurrentUser();
     const router = useRouter();
 
-    const fullName = session?.user?.full_name ?? "";
-    const phone = session?.user?.phone ?? "";
-    const role = session?.user?.role ?? "buyer";
+    const fullName = user?.full_name ?? "";
+    const phone = user?.phone ?? "";
+    const role = user?.role ?? "buyer";
     const initials = getInitials(fullName || phone.slice(-4));
 
     const [editOpen, setEditOpen] = useState(false);
@@ -163,19 +164,19 @@ export const ProfileScreen = () => {
                     <div className="flex flex-col gap-4">
 
                         <MenuSection heading="Hisob">
-                            <MenuItem icon={ShoppingBag01} label="Buyurtmalarim" sublabel="Barcha buyurtmalarni ko'rish" />
+                            <MenuItem icon={ShoppingBag01} label="Buyurtmalarim" sublabel="Barcha buyurtmalarni ko'rish" onClick={() => router.push("/orders")} />
                             <Divider />
-                            <MenuItem icon={Heart} label="Sevimlilar" sublabel="Saqlangan mahsulotlar" />
+                            <MenuItem icon={Heart} label="Sevimlilar" sublabel="Saqlangan mahsulotlar" onClick={() => router.push("/products")} />
                             <Divider />
-                            <MenuItem icon={MarkerPin01} label="Manzillarim" sublabel="Yetkazib berish manzillari" />
+                            <MenuItem icon={MarkerPin01} label="Manzillarim" sublabel="Yetkazib berish manzillari" onClick={() => router.push("/checkout")} />
                         </MenuSection>
 
                         <MenuSection heading="Sozlamalar">
-                            <MenuItem icon={Settings01} label="Profil sozlamalari" />
+                            <MenuItem icon={Settings01} label="Profil sozlamalari" onClick={() => setEditOpen(true)} />
                             <Divider />
-                            <MenuItem icon={Bell01} label="Bildirishnomalar" />
+                            <MenuItem icon={Bell01} label="Bildirishnomalar" onClick={() => router.push("/products")} />
                             <Divider />
-                            <MenuItem icon={HelpCircle} label="Yordam & Aloqa" />
+                            <MenuItem icon={HelpCircle} label="Yordam & Aloqa" onClick={() => router.push("/products")} />
                         </MenuSection>
 
                         {/* Logout — mobileda right panelda */}

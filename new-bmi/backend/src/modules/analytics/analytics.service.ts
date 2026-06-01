@@ -26,10 +26,10 @@ export const analyticsService = {
         }),
         prisma.order.count({ where: { shop_id: shop.id, status: { in: ['new', 'confirmed', 'preparing'] } } }),
         prisma.product.count({ where: { shop_id: shop.id, status: 'active', is_deleted: false } }),
+        // low_stock_alert_qty field-to-field compare: JS filtering keyin
         prisma.product.findMany({
-          where: { shop_id: shop.id, status: 'active', is_deleted: false, stock_qty: { lte: prisma.product.fields.low_stock_alert_qty } },
-          select: { id: true, name_uz: true, stock_qty: true, unit: true },
-          take: 5,
+          where: { shop_id: shop.id, status: 'active', is_deleted: false, low_stock_alert_qty: { gt: 0 } },
+          select: { id: true, name_uz: true, stock_qty: true, low_stock_alert_qty: true, unit: true },
         }),
         prisma.product.findMany({
           where: {
@@ -42,7 +42,7 @@ export const analyticsService = {
         prisma.sellerWallet.findUnique({ where: { shop_id: shop.id }, select: { balance: true, pending_balance: true } }),
       ]);
 
-    const topProducts = await prisma.orderItem.groupBy({
+    const topProductsRaw = await prisma.orderItem.groupBy({
       by: ['product_id'],
       where: { order: { shop_id: shop.id, created_at: { gte: monthStart } } },
       _sum: { quantity: true, total_price: true },
@@ -50,13 +50,29 @@ export const analyticsService = {
       take: 5,
     });
 
+    const productIds = topProductsRaw.map((p) => p.product_id);
+    const productNames = await prisma.product.findMany({
+      where: { id: { in: productIds } },
+      select: { id: true, name_uz: true },
+    });
+    const nameMap = Object.fromEntries(productNames.map((p) => [p.id, p.name_uz]));
+
+    const topProducts = topProductsRaw.map((p) => ({
+      product_id: p.product_id,
+      name_uz: nameMap[p.product_id] ?? '—',
+      total_qty: Number(p._sum.quantity ?? 0),
+      total_revenue: Number(p._sum.total_price ?? 0),
+    }));
+
     return {
       today: { revenue: todaySales._sum.total_amount ?? 0, orders: todaySales._count },
       week: { revenue: weekSales._sum.total_amount ?? 0, orders: weekSales._count },
       month: { revenue: monthSales._sum.total_amount ?? 0, orders: monthSales._count },
       pendingOrders,
       activeProducts,
-      lowStockProducts,
+      lowStockProducts: lowStockProducts
+        .filter((p) => Number(p.stock_qty) <= Number(p.low_stock_alert_qty))
+        .slice(0, 5),
       expiringProducts,
       wallet,
       topProducts,

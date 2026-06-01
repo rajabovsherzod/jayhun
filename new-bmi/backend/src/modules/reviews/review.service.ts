@@ -3,16 +3,23 @@ import { ApiError } from '../../utils/ApiError';
 
 export const reviewService = {
   async create(userId: string, dto: { order_id: string; product_id: string; rating: number; comment?: string }) {
-    const order = await prisma.order.findFirst({
-      where: { id: dto.order_id, buyer_id: userId, status: 'completed' },
+    // Verified purchase: buyurtma completed VA shu mahsulot order'da bo'lishi kerak
+    const orderItem = await prisma.orderItem.findFirst({
+      where: {
+        product_id: dto.product_id,
+        order: { id: dto.order_id, buyer_id: userId, status: { in: ['completed', 'delivered'] } },
+      },
+      include: { order: { select: { delivered_at: true } } },
     });
-    if (!order) throw new ApiError(400, "Faqat yakunlangan buyurtma uchun sharh yoziladi");
+    if (!orderItem) throw new ApiError(400, "Faqat sotib olingan mahsulotga sharh yoziladi");
 
     const deadlineDays = 30;
-    const daysAgo = order.delivered_at
-      ? (Date.now() - order.delivered_at.getTime()) / (1000 * 60 * 60 * 24)
+    const daysAgo = orderItem.order.delivered_at
+      ? (Date.now() - orderItem.order.delivered_at.getTime()) / (1000 * 60 * 60 * 24)
       : Infinity;
     if (daysAgo > deadlineDays) throw new ApiError(400, `Sharh yozish muddati ${deadlineDays} kun o'tgan`);
+
+    if (dto.rating < 1 || dto.rating > 5) throw new ApiError(400, 'Reyting 1-5 orasida bo\'lishi kerak');
 
     return prisma.review.create({ data: { ...dto, user_id: userId } });
   },
